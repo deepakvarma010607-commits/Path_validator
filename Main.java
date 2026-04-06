@@ -8,6 +8,7 @@ public class Main {
         int rows = sc.nextInt();
         System.out.print("Enter number of columns: ");
         int cols = sc.nextInt();
+        // Consume the trailing newline left by nextInt before reading full row strings.
         sc.nextLine(); 
         
         char[][] grid = new char[rows][cols];
@@ -15,6 +16,7 @@ public class Main {
         for (int i = 0; i < rows; i++) {
             System.out.print("Enter row " + i + " (e.g., S01): ");
             String line = sc.nextLine();
+            // Copy each character into the grid up to the configured column count.
             for (int j = 0; j < cols && j < line.length(); j++) {
                 grid[i][j] = line.charAt(j);
             }
