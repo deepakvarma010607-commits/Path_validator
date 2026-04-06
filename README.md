@@ -71,3 +71,4 @@ This page is a helper UI and does not run the Java code directly.
 - Ensure the grid has at least one S and one E.
 - If there are multiple S or E cells, behavior is based on the first S found and any E reachable from it.
 # MazeEscapePlanner
+# MazeEscapePlanner
