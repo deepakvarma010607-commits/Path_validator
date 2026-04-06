@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Path Validator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 28px;
+        }
+
+        .input-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        input[type="number"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="number"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            width: 100%;
+            margin-bottom: 15px;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .grid-container {
+            margin-top: 30px;
+            display: none;
+        }
+
+        .grid-container.active {
+            display: block;
+        }
+
+        .grid {
+            display: grid;
+            gap: 5px;
+            margin-bottom: 20px;
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 8px;
+        }
+
+        .grid-cell {
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 18px;
+            background: white;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .grid-cell:hover {
+            border-color: #667eea;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.2);
+        }
+
+        .grid-cell.start {
+            background: #4CAF50;
+            color: white;
+            border-color: #45a049;
+        }
+
+        .grid-cell.end {
+            background: #f44336;
+            color: white;
+            border-color: #da190b;
+        }
+
+        .grid-cell.wall {
+            background: #333;
+            color: white;
+            border-color: #000;
+        }
+
+        .grid-cell.path {
+            background: #90EE90;
+            border-color: #76c776;
+        }
+
+        .grid-cell input {
+            width: 100%;
+            border: none;
+            text-align: center;
+            font-weight: bold;
+            font-size: 18px;
+            background: transparent;
+            padding: 0;
+        }
+
+        .grid-cell input:focus {
+            outline: none;
+        }
+
+        .result {
+            background: #f0f4ff;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            display: none;
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .result.active {
+            display: block;
+        }
+
+        .result.success {
+            background: #e8f5e9;
+            border-left-color: #4CAF50;
+            color: #2e7d32;
+        }
+
+        .result.error {
+            background: #ffebee;
+            border-left-color: #f44336;
+            color: #c62828;
+        }
+
+        /* Modal Styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            transform: translateY(50px) scale(0.9);
+            transition: all 0.3s ease;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .modal-overlay.active .modal-content {
+            transform: translateY(0) scale(1);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .modal-title {
+            font-size: 24px;
+            font-weight: 700;
+            color: #333;
+            margin: 0;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 28px;
+            cursor: pointer;
+            color: #666;
+            padding: 0;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+
+        .modal-close:hover {
+            background: #f5f5f5;
+            color: #333;
+        }
+
+        .modal-body {
+            font-size: 16px;
+            line-height: 1.6;
+            color: #555;
+        }
+
+        .grid-display {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            border: 1px solid #e9ecef;
+        }
+
+        .instructions {
+            background: #e8f5e9;
+            border: 1px solid #4CAF50;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 15px;
+        }
+
+        .instructions h4 {
+            margin: 0 0 10px 0;
+            color: #2e7d32;
+            font-size: 16px;
+        }
+
+        .legend {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f9f9f9;
+            border-radius: 8px;
+            font-size: 13px;
+        }
+
+        .legend {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f9f9f9;
+            border-radius: 8px;
+            font-size: 13px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .legend-box {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+            margin-right: 10px;
+            border: 1px solid #ddd;
+        }
+
+        .legend-box.s {
+            background: #4CAF50;
+        }
+
+        .legend-box.e {
+            background: #f44336;
+        }
+
+        .legend-box.one {
+            background: #333;
+        }
+
+        .legend-box.zero {
+            background: #e0e0e0;
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 20px;
+            }
+
+            h1 {
+                font-size: 24px;
+                margin-bottom: 20px;
+            }
+
+            .grid-cell {
+                padding: 12px;
+                font-size: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 Path Validator</h1>
+        
+        <div class="input-group">
+            <label for="rows">Number of Rows:</label>
+            <input type="number" id="rows" min="1" max="10" value="3" placeholder="Enter number of rows">
+        </div>
+
+        <div class="input-group">
+            <label for="cols">Number of Columns:</label>
+            <input type="number" id="cols" min="1" max="10" value="3" placeholder="Enter number of columns">
+        </div>
+
+        <button onclick="generateGrid()">Generate Grid</button>
+
+        <div class="grid-container" id="gridContainer">
+            <label style="font-weight: 700; margin-bottom: 12px; display: block; color: #333;">Edit Grid:</label>
+            <div class="grid" id="gridDisplay" style="grid-template-columns: repeat(auto-fit, minmax(60px, 1fr));"></div>
+            
+            <button onclick="checkPath()" style="background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);">Check Path</button>
+            <button onclick="resetGrid()" style="background: linear-gradient(135deg, #ff9800 0%, #e68900 100%);">Reset</button>
+
+            <div class="legend">
+                <strong>Legend:</strong>
+                <div class="legend-item">
+                    <div class="legend-box s"></div>
+                    <span><strong>S</strong> - Start Point</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-box e"></div>
+                    <span><strong>E</strong> - End Point</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-box one"></div>
+                    <span><strong>1</strong> - Wall (Blocked)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-box zero"></div>
+                    <span><strong>0</strong> - Path (Walkable)</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="result" id="result"></div>
+    </div>
+
+    <!-- Modal Overlay -->
+    <div class="modal-overlay" id="resultModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">🔍 Path Analysis Result</h2>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body" id="modalBody">
+                <!-- Content will be populated by JavaScript -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let gridData = [];
+
+        function generateGrid() {
+            const rows = parseInt(document.getElementById('rows').value);
+            const cols = parseInt(document.getElementById('cols').value);
+
+            if (rows < 1 || cols < 1 || rows > 10 || cols > 10) {
+                alert('Please enter rows and columns between 1 and 10');
+                return;
+            }
+
+            // Initialize grid with all '0's
+            gridData = Array(rows).fill().map(() => Array(cols).fill('0'));
+            
+            // Add some random walls (1's) to make it more interesting
+            const totalCells = rows * cols;
+            const wallCount = Math.min(Math.floor(totalCells * 0.15), totalCells - 2); // Max 15% walls, leave space for S and E
+            
+            for (let i = 0; i < wallCount; i++) {
+                let randomRow, randomCol;
+                do {
+                    randomRow = Math.floor(Math.random() * rows);
+                    randomCol = Math.floor(Math.random() * cols);
+                } while (gridData[randomRow][randomCol] !== '0'); // Don't overwrite existing cells
+                gridData[randomRow][randomCol] = '1';
+            }
+
+            // Place S (Start) in a random empty position
+            let startPlaced = false;
+            while (!startPlaced) {
+                const randomRow = Math.floor(Math.random() * rows);
+                const randomCol = Math.floor(Math.random() * cols);
+                if (gridData[randomRow][randomCol] === '0') {
+                    gridData[randomRow][randomCol] = 'S';
+                    startPlaced = true;
+                }
+            }
+
+            // Place E (End) in a different random empty position
+            let endPlaced = false;
+            while (!endPlaced) {
+                const randomRow = Math.floor(Math.random() * rows);
+                const randomCol = Math.floor(Math.random() * cols);
+                if (gridData[randomRow][randomCol] === '0') {
+                    gridData[randomRow][randomCol] = 'E';
+                    endPlaced = true;
+                }
+            }
+
+            renderGrid();
+            document.getElementById('gridContainer').classList.add('active');
+            document.getElementById('result').classList.remove('active');
+        }
+
+        function renderGrid() {
+            const gridDisplay = document.getElementById('gridDisplay');
+            const cols = gridData[0].length;
+            gridDisplay.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+            gridDisplay.innerHTML = '';
+
+            gridData.forEach((row, i) => {
+                row.forEach((cell, j) => {
+                    const cellDiv = document.createElement('div');
+                    cellDiv.className = 'grid-cell';
+                    
+                    if (cell === 'S') cellDiv.classList.add('start');
+                    else if (cell === 'E') cellDiv.classList.add('end');
+                    else if (cell === '1') cellDiv.classList.add('wall');
+                    else cellDiv.classList.add('path');
+
+                    const input = document.createElement('input');
+                    input.type = 'text';
+                    input.maxLength = '1';
+                    input.value = cell;
+                    input.onchange = (e) => updateCell(i, j, e.target.value.toUpperCase() || '0');
+                    input.addEventListener('click', (e) => e.stopPropagation());
+
+                    cellDiv.appendChild(input);
+                    cellDiv.onclick = () => toggleCell(i, j);
+                    gridDisplay.appendChild(cellDiv);
+                });
+            });
+        }
+
+        function updateCell(row, col, value) {
+            if (['S', 'E', '0', '1'].includes(value)) {
+                gridData[row][col] = value;
+                renderGrid();
+            }
+        }
+
+        function toggleCell(row, col) {
+            const values = ['0', '1', 'S', 'E'];
+            const current = gridData[row][col];
+            const nextIndex = (values.indexOf(current) + 1) % values.length;
+            gridData[row][col] = values[nextIndex];
+            renderGrid();
+        }
+
+        function checkPath() {
+            const gridString = gridData.map(row => row.join('')).join(' ');
+            const modalBody = document.getElementById('modalBody');
+            
+            modalBody.innerHTML = `
+                <div class="grid-display">
+                    <strong>Current Grid:</strong><br>
+                    ${gridData.map(row => row.join(' ')).join('<br>')}
+                </div>
+                
+                <p><strong>Grid Dimensions:</strong> ${gridData.length} rows × ${gridData[0].length} columns</p>
+                
+                <div class="instructions">
+                    <h4>📋 How to test in Java:</h4>
+                    <p>Run your Java program and enter these values:</p>
+                    <ul>
+                        <li><strong>Rows:</strong> ${gridData.length}</li>
+                        <li><strong>Columns:</strong> ${gridData[0].length}</li>
+                        <li><strong>Grid values:</strong> ${gridString}</li>
+                    </ul>
+                </div>
+                
+                <p><em>💡 Tip: Copy these values and paste them into your Java console when prompted.</em></p>
+            `;
+            
+            document.getElementById('resultModal').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('resultModal').classList.remove('active');
+        }
+
+        // Close modal when clicking outside
+        document.getElementById('resultModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeModal();
+            }
+        });
+
+        // Close modal with Escape key
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape' && document.getElementById('resultModal').classList.contains('active')) {
+                closeModal();
+            }
+        });
+
+        function resetGrid() {
+            gridData = [];
+            document.getElementById('gridContainer').classList.remove('active');
+            document.getElementById('result').classList.remove('active');
+            document.getElementById('rows').value = '3';
+            document.getElementById('cols').value = '3';
+            closeModal(); // Close modal if open
+        }
+
+        // Initialize on load
+        generateGrid();
+    </script>
+</body>
+</html>
