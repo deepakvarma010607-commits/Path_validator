@@ -514,11 +514,81 @@
             renderGrid();
         }
 
+        // Path Validator - JavaScript implementation of DFS algorithm
+        class PathValidator {
+            constructor(grid) {
+                this.grid = grid;
+                this.rows = grid.length;
+                this.cols = grid[0].length;
+                this.visited = Array(this.rows).fill(null).map(() => Array(this.cols).fill(false));
+                this.startRow = -1;
+                this.startCol = -1;
+                this.findStart();
+            }
+
+            findStart() {
+                // Locate the start cell 'S'
+                for (let i = 0; i < this.rows; i++) {
+                    for (let j = 0; j < this.cols; j++) {
+                        if (this.grid[i][j] === 'S') {
+                            this.startRow = i;
+                            this.startCol = j;
+                            return;
+                        }
+                    }
+                }
+            }
+
+            pathExists() {
+                if (this.startRow === -1) {
+                    return false; // No start point found
+                }
+                return this.dfs(this.startRow, this.startCol);
+            }
+
+            dfs(r, c) {
+                // Stop recursion when coordinates are outside the grid
+                if (r < 0 || c < 0 || r >= this.rows || c >= this.cols) {
+                    return false;
+                }
+
+                // Walls and already visited cells cannot be part of a valid path
+                if (this.grid[r][c] === '1' || this.visited[r][c]) {
+                    return false;
+                }
+
+                // Reaching the end cell means a valid path exists
+                if (this.grid[r][c] === 'E') {
+                    return true;
+                }
+
+                this.visited[r][c] = true;
+
+                // Explore all four directions (down, up, right, left)
+                return this.dfs(r + 1, c) ||
+                       this.dfs(r - 1, c) ||
+                       this.dfs(r, c + 1) ||
+                       this.dfs(r, c - 1);
+            }
+        }
+
         function checkPath() {
+            // Validate path using frontend algorithm
+            const validator = new PathValidator(gridData);
+            const pathExists = validator.pathExists();
+            
             const gridString = gridData.map(row => row.join('')).join(' ');
             const modalBody = document.getElementById('modalBody');
             
+            const resultMessage = pathExists 
+                ? '<span style="color: #2e7d32; font-size: 18px; font-weight: bold;">✅ Path Exists</span>'
+                : '<span style="color: #c62828; font-size: 18px; font-weight: bold;">❌ No Path Exists</span>';
+            
             modalBody.innerHTML = `
+                <div style="text-align: center; padding: 20px; background: ${pathExists ? '#e8f5e9' : '#ffebee'}; border-radius: 8px; margin-bottom: 20px;">
+                    ${resultMessage}
+                </div>
+                
                 <div class="grid-display">
                     <strong>Current Grid:</strong><br>
                     ${gridData.map(row => row.join(' ')).join('<br>')}
@@ -527,7 +597,7 @@
                 <p><strong>Grid Dimensions:</strong> ${gridData.length} rows × ${gridData[0].length} columns</p>
                 
                 <div class="instructions">
-                    <h4>📋 How to test in Java:</h4>
+                    <h4>📋 Test Same Grid in Java:</h4>
                     <p>Run your Java program and enter these values:</p>
                     <ul>
                         <li><strong>Rows:</strong> ${gridData.length}</li>
@@ -536,7 +606,7 @@
                     </ul>
                 </div>
                 
-                <p><em>💡 Tip: Copy these values and paste them into your Java console when prompted.</em></p>
+                <p><em>💡 The frontend result should match your Java output!</em></p>
             `;
             
             document.getElementById('resultModal').classList.add('active');
